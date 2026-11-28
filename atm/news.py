@@ -51,7 +51,15 @@ def _date(s: str | None) -> str | None:
         try:
             d = datetime.fromisoformat(s.replace("Z", "+00:00"))
         except ValueError:
-            return None
+            d = None
+            for fmt in ("%a, %d/%m/%Y - %H:%M", "%d/%m/%Y - %H:%M", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y"):
+                try:
+                    d = datetime.strptime(s, fmt)
+                    break
+                except ValueError:
+                    continue
+            if d is None:
+                return None
     if d.tzinfo is None:
         d = d.replace(tzinfo=timezone.utc)
     return d.astimezone(timezone.utc).isoformat()
@@ -88,7 +96,7 @@ def parse_feed(xml_bytes: bytes, source_id: str) -> list[dict]:
             "id": hashlib.sha1((source_id + link + title).encode()).hexdigest()[:16],
             "source": source_id, "fiabilite": src["fiabilite"], "titre": title, "resume": summary, "lien": link,
             "publie_le": _date(date), "pertinent": bool(KEYWORDS.search(title + " " + summary)),
-            "verifications": checks,
+            "verifications": checks, "date_brute": clean(date)[:60],
             "statut": "verifie" if checks["domaine_ok"] and checks["date_ok"] and not checks["injection_suspecte"] else "rejete",
         })
     return out
