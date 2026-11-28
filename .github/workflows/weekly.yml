@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: paper-trading     # jamais en même temps qu'un cycle (même branche main)
+  group: weekly            # groupe propre : un groupe partagé annulait les runs en attente (2026-11-28)     # jamais en même temps qu'un cycle (même branche main)
   cancel-in-progress: false
 
 jobs:

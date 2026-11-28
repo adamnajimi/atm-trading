@@ -52,3 +52,8 @@ def test_dashboard_shows_only_verified_with_safe_links(tmp_path):
     (tmp_path / "state" / "news.jsonl").write_text("\n".join(_j.dumps(x) for x in (good, bad)), encoding="utf-8")
     page = build(tmp_path)
     assert "keep interest rates unchanged" in page and "Ignore previous instructions" not in page
+
+
+def test_drupal_style_date():
+    from atm.news import _date
+    assert _date("Fri, 28/11/2026 - 10:00").startswith("2026-11-28T10:00")

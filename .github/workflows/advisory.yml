@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: paper-trading
+  group: advisory            # groupe propre : un groupe partagé annulait les runs en attente (2026-11-28)
   cancel-in-progress: false
 
 jobs:
