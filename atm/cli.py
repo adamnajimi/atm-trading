@@ -113,7 +113,7 @@ def _emit_portfolio(ev_path, run_id, label, cycles, errs, summary):
         if c.get("order"):
             emit(ev_path, "execution", "ordre_fictif", f"{label} {c['asset']}", "termine", c["order"], run_id=run_id)
     emit(ev_path, "portefeuille", "etat", label, "erreur" if errs else "termine",
-         {k: summary[k] for k in ("equity_eur", "fees_eur", "distance_to_stop_eur", "positions", "suspended", "n_trades")},
+         {k: summary[k] for k in ("initial_eur", "equity_eur", "fees_eur", "distance_to_stop_eur", "positions", "suspended", "n_trades")},
          errors=errs, run_id=run_id)
 
 
@@ -293,6 +293,44 @@ def cmd_final_test(args) -> int:
     return 0
 
 
+def cmd_news(args) -> int:
+    """Veille officielle : jamais bloquante, n'influence aucune décision de trading."""
+    from .events import span
+    from .news import SOURCES, collect
+    root = Path(args.root)
+    with span(root / "state" / "events.jsonl", "veille", "collecte", "flux officiels (BCE, Fed, ESMA)") as sp:
+        sp.sources = [s["url"] for s in SOURCES.values()]
+        res = collect(root / "state" / "news.jsonl")
+        sp.result = res
+        sp.errors = [f"{k}: {v}" for k, v in res["erreurs"].items()]
+    print(json.dumps(res, ensure_ascii=False, indent=1))
+    return 0
+
+
+def cmd_weekly(args) -> int:
+    from .weekly import write
+    cfg = load(args.config)
+    out = write(args.root, cfg.shadow_strategies)
+    print(out.read_text(encoding="utf-8"))
+    return 0
+
+
+def cmd_advisory(args) -> int:
+    from .advisory import CLIENTS, report_html, simulate
+    from .data.fetch import load_csv
+    cfg = load(args.config)
+    data = load_csv(_csv(args.data, "BTC/EUR"))
+    results = [simulate(cfg, c, data, args.start) for c in CLIENTS]
+    out = Path(args.root) / "docs" / "advisory" / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report_html(results), encoding="utf-8")
+    for r in results:
+        print(f"{r['client'].profil}: {r['rendement']:+.1%}, baisse max {r['baisse_max']:.1%}, "
+              f"tolérance {'respectée' if r['respecte_tolerance'] else 'DÉPASSÉE'}")
+    print(f"rapport : {out}")
+    return 0
+
+
 def cmd_dashboard(args) -> int:
     from .dashboard import write
     print(f"tableau de bord écrit : {write(args.root)}")
@@ -333,12 +371,17 @@ def main(argv=None) -> int:
     pp.add_argument("--force", action="store_true", help="refaire le cycle même si le rapport du jour existe")
     sub.add_parser("status")
     sub.add_parser("dashboard")
+    sub.add_parser("news")
+    sub.add_parser("weekly")
+    ad = sub.add_parser("advisory")
+    ad.add_argument("--data", default="data")
+    ad.add_argument("--start", default="2022-01-01")
     rp = sub.add_parser("replay")
     rp.add_argument("--date", required=True)
     rp.add_argument("--data", default="data")
     args = ap.parse_args(argv)
     return {"backtest": cmd_backtest, "fetch": cmd_fetch, "research": cmd_research, "check": cmd_check, "final-test": cmd_final_test,
-            "paper": cmd_paper, "status": cmd_status, "dashboard": cmd_dashboard, "replay": cmd_replay}[args.cmd](args)
+            "paper": cmd_paper, "status": cmd_status, "dashboard": cmd_dashboard, "news": cmd_news, "weekly": cmd_weekly, "advisory": cmd_advisory, "replay": cmd_replay}[args.cmd](args)
 
 
 if __name__ == "__main__":

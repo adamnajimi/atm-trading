@@ -11,8 +11,12 @@ Remplace aussi NEXT_ACTIONS et LEARNING_ROADMAP. Correspondances : FAILURE_DATAB
 3. Protection après série de stops (idée Freqtrade StoplossGuard) : backtest, puis fantôme.
 4. Probabilité de surapprentissage (CSCV) sur les grilles de paramètres.
 5. Fait : accès X étudié (docs/X_INTELLIGENCE.md), pas d'achat. Suite : étude d'événements BTC autour des décisions BCE/Fed (calendrier public).
-6. Sources gratuites : flux RSS officiels (BCE, Fed, AMF), calendrier économique.
+6. Fait le 2026-11-28 : veille RSS officielle (BCE, Fed, ESMA ; AMF à trouver) avec liste blanche, contrôle du domaine et de la date, détection d'injection ; collectée à chaque cycle, affichée dans le Command Center. Suite : calendrier BCE/Fed et étude d'événements.
 7. Fait le 2026-11-28 : `python -m atm.cli replay --date AAAA-MM-JJ` et workflow manuel `replay` (barres <= date, testé contre l'ajout de barres futures).
+
+## Fait aussi le 2026-11-28
+- Revue hebdomadaire en Python (workflow `weekly-review`, dimanche 18:37 UTC + secours lundi), remplace la revue Claude.
+- Simulateur Wealth Advisory (3 clients fictifs, `docs/advisory/`, workflow `advisory` mensuel).
 
 ## Compétences à acquérir (mesurées par des tests)
 - Détection de surapprentissage : DSR fait ; CSCV à faire.

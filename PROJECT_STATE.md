@@ -54,6 +54,7 @@ Rapport de faisabilité : https://claude.ai/artifact/7Fqjaz64b8QCfKD2RhSCkc
 - Fantômes ajoutés le 2026-11-28 (choix de Claude, autorisé par Adam) : `trend_sma_bitvavo` (frais Bitvavo) et `trend_sma_cap50` (50 € fictifs, limites intermédiaires). Le portefeuille principal (20 €, Kraken, limites 7/10 €) ne change pas ; plafond réel inchangé.
 - Adam : pour la simulation, la recherche, les outils et les portefeuilles fictifs, Claude décide seul. Argent réel, dépôts, dépenses, capital réel, limites réelles, levier, identifiants : accord explicite d'Adam.
 - Virtual Office (onglet du tableau de bord, bureaux et rejeu animé du dernier cycle à partir des vrais événements) ; commande et workflow `replay` pour rejouer une date passée ; accès X officiel étudié : 0,005 $/post, pas d'achat (docs/X_INTELLIGENCE.md).
+- Après-midi du 28 : veille officielle RSS (BCE, Fed, ESMA) vérifiée et affichée ; revue hebdomadaire Python (`state/weekly/`) ; simulateur Wealth Advisory à clients fictifs (`docs/advisory/`).
 - Adam autorise Claude à fusionner seul les PR de simulation/recherche/doc quand les tests passent.
 
 ## Tâches restantes

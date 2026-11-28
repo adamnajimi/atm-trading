@@ -1,0 +1,36 @@
+# Revue hebdomadaire en Python (remplace la revue Claude supprimée pour préserver le quota Pro).
+# Lit les fichiers du dépôt, écrit state/weekly/AAAA-Wss.md. Ne change aucun paramètre.
+name: weekly-review
+
+on:
+  schedule:
+    - cron: "37 18 * * 0"   # dimanche 18:37 UTC
+    - cron: "13 7 * * 1"    # secours si le cron du dimanche est sauté (couvre les 7 jours précédents)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-trading     # jamais en même temps qu'un cycle (même branche main)
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m atm.cli weekly | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Enregistrer
+        run: |
+          git config user.name "atm-bot"
+          git config user.email "atm-bot@users.noreply.github.com"
+          git add state/weekly/
+          git diff --cached --quiet || git commit -m "revue hebdomadaire $(date -u +%G-W%V)"
+          git pull --rebase --autostash || true
+          git push

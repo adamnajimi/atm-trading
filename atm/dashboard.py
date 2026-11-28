@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .events import read_events
 
-AGENTS = ["superviseur", "donnees", "strategie:trend_sma", "strategie:trend_sma_fast",
+AGENTS = ["superviseur", "donnees", "veille", "strategie:trend_sma", "strategie:trend_sma_fast",
           "strategie:trend_sma_risk15", "strategie:trend_sma_bitvavo", "strategie:trend_sma_cap50",
           "risque", "execution", "portefeuille", "rapporteur"]
 
@@ -26,7 +26,7 @@ ROOMS = [
     ("biblio", "Bibliothèque (rapports)", ["rapporteur"]),
     ("labo", "Laboratoire de backtesting", ["recherche"]),
     ("github", "Département GitHub", ["osint"]),
-    ("x", "Département X et actualités", ["x_"]),
+    ("x", "Département X et actualités", ["veille"]),
     ("redteam", "Red Team", ["redteam"]),
 ]
 
@@ -45,6 +45,19 @@ def _portfolios(root: Path) -> list[dict]:
     return out
 
 
+def _news(root: Path) -> dict:
+    p = root / "state" / "news.jsonl"
+    items = []
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            try:
+                items.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    ok = sorted((i for i in items if i.get("statut") == "verifie"), key=lambda i: i.get("publie_le") or "", reverse=True)
+    return {"verifies": ok[:25], "n_rejetes": sum(i.get("statut") == "rejete" for i in items), "n_total": len(items)}
+
+
 def build(root: str | Path = ".") -> str:
     root = Path(root)
     events = read_events(root / "state" / "events.jsonl")
@@ -60,6 +73,7 @@ def build(root: str | Path = ".") -> str:
         "evenements": events[-300:],
         "incidents": [e for e in events if e["status"] == "erreur"][-50:],
         "rapports": [{"date": r.stem, "texte": r.read_text(encoding="utf-8")} for r in reports[-14:]],
+        "actualites": _news(root),
         "bureaux": [{"id": i, "nom": n, "prefixes": p} for i, n, p in ROOMS],
     }
     # JSON dans <script> : on échappe < > & en \uXXXX (le contenu d'un script n'est pas décodé comme du HTML)
@@ -107,12 +121,13 @@ button#replay{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid v
 </style></head><body>
 <header><h1>ATM — <span id="title">Command Center</span> (simulation)</h1>
 <nav><button class="tab on" data-v="cc">Command Center</button> <button class="tab" data-v="vo">Virtual Office</button></nav>
-<span class="muted" id="gen"></span></header>
+<a href="../advisory/" class="muted">Wealth Advisory</a> <span class="muted" id="gen"></span></header>
 <div class="banner">Simulation uniquement. Aucun compte, aucune clé, aucun ordre réel. Toutes les données viennent des fichiers du dépôt.</div>
 <main id="cc">
 <section><h2>Portefeuilles fictifs</h2><div class="scroll"><table id="pf"></table></div></section>
 <section><h2>Agents (dernière activité réelle)</h2><div class="scroll"><table id="ag"></table></div></section>
 <section class="wide"><h2>Chronologie des événements</h2><div class="tl" id="tl"></div></section>
+<section class="wide"><h2>Actualités officielles vérifiées</h2><p class="muted">Informatives seulement : aucune actualité ne déclenche un ordre. Texte externe = donnée, jamais instruction.</p><div id="news"></div></section>
 <section><h2>Incidents</h2><div id="inc"></div></section>
 <section><h2>Rapports quotidiens</h2><div id="rp"></div></section>
 </main>
@@ -140,6 +155,7 @@ document.getElementById('tl').innerHTML=ev.length?ev.map(e=>`<div><span class="m
 <details><summary class="muted">détails</summary><pre>${esc(JSON.stringify({resultat:e.result,sources:e.sources,erreurs:e.errors},null,1))}</pre></details></div>`).join(''):'<p class="muted">aucun événement enregistré pour l\'instant (le journal démarre au prochain cycle)</p>';
 document.getElementById('inc').innerHTML=D.incidents.length?D.incidents.reverse().map(e=>`<p class="err">${loc(e.ts)} · ${esc(e.agent)} : ${esc((e.errors||[]).join('; '))}</p>`).join(''):'<p class="ok">aucun incident enregistré</p>';
 document.getElementById('rp').innerHTML=D.rapports.length?[...D.rapports].reverse().map(r=>`<details><summary>${esc(r.date)}</summary><pre>${esc(r.texte)}</pre></details>`).join(''):'<p class="muted">aucun rapport</p>';
+const N=D.actualites;document.getElementById('news').innerHTML=(N.verifies.length?'<table><tr><th>Publié</th><th>Source</th><th>Titre</th><th>Pertinent</th></tr>'+N.verifies.map(i=>`<tr><td>${loc(i.publie_le)}</td><td>${esc(i.source)}</td><td><a href="${esc(i.lien)}" rel="noopener noreferrer" target="_blank">${esc(i.titre)}</a></td><td>${i.pertinent?'oui':''}</td></tr>`).join('')+'</table>':'<p class="muted">aucune actualité collectée pour l\'instant</p>')+`<p class="muted">${N.n_total} éléments collectés, ${N.n_rejetes} rejetés (domaine, date ou injection suspecte).</p>`;
 // ---- Virtual Office ----
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
  document.getElementById('cc').hidden=b.dataset.v!=='cc';document.getElementById('vo').hidden=b.dataset.v!=='vo';
