@@ -35,6 +35,10 @@ jobs:
       - run: python -m pytest -q
       - name: Cycle de paper trading
         run: python -m atm.cli paper
+      - name: Veille officielle (BCE, Fed, ESMA) — informative, jamais bloquante
+        if: always()
+        continue-on-error: true
+        run: python -m atm.cli news
       - name: Tableau de bord (fichiers réels du dépôt)
         if: always()
         run: python -m atm.cli dashboard
