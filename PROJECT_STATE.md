@@ -41,6 +41,7 @@ Rapport de faisabilité : https://claude.ai/artifact/7Fqjaz64b8QCfKD2RhSCkc
 
 - Journal des erreurs et leçons : `docs/LESSONS.md`. Journal de recherche et critères de promotion figés : `docs/RESEARCH_LOG.md`.
 - Fantômes (20 € fictifs chacun, `state/shadow/`) à partir du 2026-11-28 : `trend_sma_fast` et `trend_sma_risk15` (essai de limite 1,5 €/trade autorisé par Adam pour les tests). `rsi_dip` rejetée au backtest. Limites du portefeuille principal inchangées.
+- 2026-11-29 : or (XAU/EUR, via PAXG) testé à la demande d'Adam, **rejeté** : 3 variantes de trend_sma sous le cash en entraînement et en validation, frais > gain brut (`atm/gold.py`, workflow `gold-research`, docs/RESEARCH_LOG.md).
 - Pas de revue automatique par Claude (supprimée à la demande d'Adam le 2026-11-27 : elle consommait son quota Claude Pro). Tout ce qui tourne seul est en Python sur GitHub Actions ; les journaux sont mis à jour quand Adam ouvre une session.
 
 ## 2026-11-28

@@ -40,6 +40,21 @@ Bornes d'essai codées (`config.TRIAL_BOUNDS`) : perte par trade 0,25–2 €, p
 | trend_sma sur ETH/EUR | 2026-11-27 | Rendement net −0,9 % en validation, sous le cash |
 | Limite 2 €/trade | 2026-11-27 | Perte max en validation 4,77 € (trend_sma) et 6,79 € (trend_sma_fast) : marge insuffisante avant 7 € |
 | rsi_dip (BTC) | 2026-11-27 | Backtest : −1,1 % en entraînement, −0,4 % en validation, seulement 6 allers-retours au total ; n'entre pas en fantôme |
+| trend_sma sur l'or (XAU/EUR, 3 variantes) | 2026-11-29 | Sous le cash sur entraînement ET validation pour les 3 variantes (validation −10,2 % à −34,6 %) ; frais > gain brut ; test non exécuté (run 46238523847) |
+
+## Or (XAU/EUR), demandé par Adam le 2026-11-29
+
+Protocole figé dans `atm/gold.py` avant le premier téléchargement : mêmes segments que BTC, 3 variantes fixées d'avance sans réglage sur l'or (paramètres du principal, de trend_sma_fast, et 100/50 jours calendaires convertis en 70/35 jours de cotation), frais Kraken PAXG supposés identiques à BTC (0,8 % + 0,1 %), mêmes limites. Critère : rendement > 0 sur entraînement et validation, perte max < 7 €, aucune suspension, frais < gain brut. Test 2024-07 → 2026-11 seulement si une variante passe.
+
+Données (run 46238523847) : Stooq a renvoyé une page HTML (bloqué), source utilisée Yahoo GC=F (contrat à terme le plus proche, USD) converti par EURUSD=X, 2003-12-01 → 2026-11-27, 5777 barres. Contrôle croisé avec PAXG/EUR Kraken sur 207 jours communs : écart médian 0,6 %, max 3,9 %. Une variation > 15 % en une barre (probablement un changement de contrat ou une erreur de la source) : non corrigée, sans effet sur le verdict.
+
+| Variante | Entraînement 2003–2021 | Validation 2022–mi-2024 | Perte max val. (€) | Allers-retours val. | Frais val. (€) | Achat-conservation val. |
+| --- | --- | --- | --- | --- | --- | --- |
+| trend_sma (100/50, stop 3×ATR) | −34,1 % (frais 10,76 €) | −10,2 % | 4,34 | 25 | 5,11 | +33,3 % |
+| trend_sma_fast (50/30, stop 2×ATR) | −34,9 % | −34,6 % | 6,93 | 24 | 5,72 | +33,3 % |
+| trend_sma_jours_ouvres (70/35) | −34,4 % | −33,7 % | 6,73 | 29 | 5,31 | +33,3 % |
+
+Sharpe déflaté (3 essais) : 4,3 %, 0 %, 0 %. Verdict : **or rejeté**. L'or bouge environ 4 fois moins que BTC : le stop ATR est serré, les sorties sont fréquentes et un aller-retour à 1,8 % mange les petites tendances. Sur 2003–2021, l'achat-conservation faisait +378 % pendant que la stratégie perdait 34 %. Leçon : une stratégie de tendance avec 1,8 % de coût par aller-retour ne convient pas à un actif peu volatil. Ne pas réessayer sur l'or en ajustant les paramètres après coup (ce serait du sur-ajustement) ; seule une hypothèse nouvelle, fixée d'avance, justifierait un autre essai.
 
 ## Sources d'idées : posts X (demandé par Adam le 2026-11-28)
 
