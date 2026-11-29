@@ -40,6 +40,7 @@ Bornes d'essai codées (`config.TRIAL_BOUNDS`) : perte par trade 0,25–2 €, p
 | trend_sma sur ETH/EUR | 2026-11-27 | Rendement net −0,9 % en validation, sous le cash |
 | Limite 2 €/trade | 2026-11-27 | Perte max en validation 4,77 € (trend_sma) et 6,79 € (trend_sma_fast) : marge insuffisante avant 7 € |
 | rsi_dip (BTC) | 2026-11-27 | Backtest : −1,1 % en entraînement, −0,4 % en validation, seulement 6 allers-retours au total ; n'entre pas en fantôme |
+| Scalping BTC-EUR (1–5 min, 32 variantes) | 2026-11-29 | Frais 14 à 85 fois plus grands que le mouvement médian d'une bougie 1 min ; aucun avantage brut même sans frais ; 0/32 variantes positives en validation et sur la semaine 22–29 nov avec n'importe quels frais. Détail : section « Étude scalping » |
 
 ## Sources d'idées : posts X (demandé par Adam le 2026-11-28)
 
@@ -83,6 +84,34 @@ Résultats (run 46120189466, BTC, validation 2022–mi-2024, gain en €) :
 | 50 €, proportionnel (2,5 €/trade, 5 €/jour, arrêt 17,5 €, max 25 €) | +8,69 € | +14,13 € | 4,38 € | +32,38 € | 9,18 € |
 
 Confirmé : 50 € avec les mêmes limites ne rapporte rien de plus (même gain en €). Le gain vient du budget de perte par trade. Biais : ces chiffres sont sur des segments déjà vus ; seul un fantôme sur données nouvelles comptera.
+
+## Étude scalping (demandée par Adam le 2026-11-29)
+
+Code : `atm/scalping.py`, workflow `scalping-study` (run 46238426684). Données : 88 479 bougies 1 min BTC-EUR publiques Bitvavo, 2026-09-28 → 2026-11-29 (800 minutes manquantes, plus long trou 113 min). Découpage figé avant lecture : entraînement < 01/11, validation 01/11 → 26/11, test ≥ 27/11, plus la vue « semaine 22–29 nov » demandée par Adam (jamais utilisée pour choisir). 32 variantes (retour à la moyenne et cassure, bougies 1 et 5 min), long seulement, sans levier, limites de risque inchangées (1 €/trade, 2 €/jour, arrêt 7 €, ordre min 5 €). Coût par ordre : frais + 0,1 % de glissement au marché.
+
+Mouvement d'une bougie face au coût d'un aller-retour :
+
+| Bougie | Mouvement médian | % bougies qui couvrent l'AR Bitvavo taker (0,7 %) | Kraken taker (1,8 %) |
+| --- | --- | --- | --- |
+| 1 min | 0,021 % | 0,02 % | 0 % |
+| 5 min | 0,055 % | 0,36 % | 0,01 % |
+| 15 min | 0,089 % | 1,6 % | 0,14 % |
+| 60 min | 0,181 % | 8,5 % | 1,0 % |
+
+L'écart achat/vente mesuré est négligeable (0,002 % Bitvavo, ~0 % Kraken) : ce sont les frais qui tuent, pas le spread.
+
+Résultats (20 €) :
+
+| Coûts | Meilleure variante (choisie sur l'entraînement) : validation | Semaine 22–29 nov, meilleure des 32 | Variantes > 0 (validation / semaine) |
+| --- | --- | --- | --- |
+| Sans frais (avantage brut) | −0,22 € (Sharpe déflaté 0,4 %) | +1,10 € | 9/32 / 14/32 |
+| Bitvavo maker 0,15 % | −7,02 € (arrêt à 7 € atteint) | −1,48 € | 0/32 / 0/32 |
+| Bitvavo taker | −7,02 € (arrêt) | −3,18 € | 0/32 / 0/32 |
+| Kraken maker | −7,15 € (arrêt) | −3,58 € | 0/32 / 0/32 |
+| Kraken taker (actuel) | −7,03 € (arrêt) | −6,83 € | 0/32 / 0/32 |
+| Achat-conservation (Kraken taker) | −4,39 € | −0,49 € | — |
+
+Conclusion : rejeté. Même sans aucun frais il n'y a pas d'avantage mesurable (gain brut moyen par trade ≈ 0 %), et chaque scénario réaliste atteint l'arrêt à 7 € en quelques semaines. Sur la semaine écoulée, l'achat-conservation (−0,49 €) a fait mieux que la meilleure des 32 variantes. Une semaine ne prouve rien statistiquement, mais elle va dans le même sens que les deux mois. Autres obstacles : GitHub Actions ne peut pas décider à la minute (cron de 5 min minimum, souvent décalé), il faudrait un serveur toujours allumé ; et ces chiffres supposent des ordres limites toujours remplis, ce qui est optimiste. Le scalping ne redevient envisageable qu'avec des frais proches de 0 % et une vraie source d'avantage (carnet d'ordres, latence), hors de portée du projet.
 
 ## Mise en garde
 
