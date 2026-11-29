@@ -337,6 +337,33 @@ def cmd_dashboard(args) -> int:
     return 0
 
 
+def cmd_gold(args) -> int:
+    """Recherche or (simulation) : protocole figé dans atm/gold.py."""
+    from .data.fetch import fetch_daily_ohlcv, load_csv, save_csv
+    from .gold import cross_check, dump, fetch_gold, run_gold, to_markdown
+    cfg = load(args.config)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    if args.data:
+        df, source, fails = load_csv(args.data), f"fichier {args.data}", []
+    else:
+        df, source, fails = fetch_gold()
+        save_csv(df, out / "xau_eur.csv")
+    for f in fails:
+        print("source indisponible :", f)
+    res = run_gold(cfg, df, source)
+    try:
+        paxg = fetch_daily_ohlcv("PAXG/EUR", "kraken")
+        res["cross_check"] = cross_check(df, paxg)
+    except Exception as e:  # noqa: BLE001 — contrôle facultatif
+        res["cross_check"] = {"erreur": f"{type(e).__name__}: {str(e)[:100]}"}
+    md = to_markdown(res)
+    (out / "gold.json").write_text(dump(res), encoding="utf-8")
+    (out / "gold.md").write_text(md, encoding="utf-8")
+    print(md)
+    return 0
+
+
 def cmd_status(args) -> int:
     p = Path(args.root) / "state" / "portfolio.json"
     print(p.read_text(encoding="utf-8") if p.exists() else "aucun état : le paper trading n'a pas encore tourné")
@@ -369,6 +396,9 @@ def main(argv=None) -> int:
     ft.add_argument("--out", default="results")
     pp = sub.add_parser("paper")
     pp.add_argument("--force", action="store_true", help="refaire le cycle même si le rapport du jour existe")
+    g = sub.add_parser("gold")
+    g.add_argument("--data", default="", help="CSV XAU/EUR local (sinon téléchargement)")
+    g.add_argument("--out", default="results")
     sub.add_parser("status")
     sub.add_parser("dashboard")
     sub.add_parser("news")
@@ -381,7 +411,7 @@ def main(argv=None) -> int:
     rp.add_argument("--data", default="data")
     args = ap.parse_args(argv)
     return {"backtest": cmd_backtest, "fetch": cmd_fetch, "research": cmd_research, "check": cmd_check, "final-test": cmd_final_test,
-            "paper": cmd_paper, "status": cmd_status, "dashboard": cmd_dashboard, "news": cmd_news, "weekly": cmd_weekly, "advisory": cmd_advisory, "replay": cmd_replay}[args.cmd](args)
+            "paper": cmd_paper, "status": cmd_status, "dashboard": cmd_dashboard, "news": cmd_news, "weekly": cmd_weekly, "advisory": cmd_advisory, "replay": cmd_replay, "gold": cmd_gold}[args.cmd](args)
 
 
 if __name__ == "__main__":
